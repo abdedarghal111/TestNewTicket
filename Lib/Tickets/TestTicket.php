@@ -2,15 +2,18 @@
 
 namespace FacturaScripts\Plugins\TestNewTicket\Lib\Tickets;
 
+use FacturaScripts\Core\Template\ExtensionsTrait;
 use FacturaScripts\Dinamic\Model\Agente;
 use FacturaScripts\Dinamic\Model\TicketPrinter;
 use FacturaScripts\Dinamic\Model\User;
 use FacturaScripts\Core\Template\ModelClass;
-use FacturaScripts\Plugins\Tickets\Lib\Tickets\BaseTicket;
-use FacturaScripts\Plugins\Tickets\Model\Ticket;
+use FacturaScripts\Dinamic\Lib\Tickets\BaseTicket;
+use FacturaScripts\Dinamic\Model\Ticket;
 
 class TestTicket extends BaseTicket
 {
+    use ExtensionsTrait;
+
     /**
      * Método estático para imprimir el ticket.
      * Aquí es donde implementarás la lógica de impresión.
@@ -55,7 +58,7 @@ class TestTicket extends BaseTicket
     }
 
     /**
-     * Opcional: Sobrescribe este método para personalizar el cuerpo del ticket.
+     * Sobrescribe este método para personalizar el cuerpo del ticket.
      * Aquí puedes añadir o modificar las líneas de los artículos, totales, etc.
      *
      * @param ModelClass $model
@@ -64,37 +67,38 @@ class TestTicket extends BaseTicket
     protected static function setBody(ModelClass $model, TicketPrinter $printer): void
     {
         // Ejemplo de cómo añadir una línea personalizada
-        static::$escpos->text("--- ESTE ES UN TICKET DE PRUEBA ---\\n");
+        self::$escpos->text("--- ESTE ES UN TICKET DE PRUEBA ---\n\n");
 
         // comprobar si es una factura
         if (in_array($model->modelClassName(), ['FacturaCliente', 'FacturaProveedor'])) {
             // imprimir detalles
-            static::$escpos->text(self::$i18n->trans('factura') . ": " . $model->codigo . "\\n");
-            static::$escpos->text(self::$i18n->trans('fecha') . ": " . $model->fecha . "\\n");
-            static::$escpos->text(self::$i18n->trans('cliente') . ": " . $model->nombrecliente . "\\n");
+            self::$escpos->text(self::$i18n->trans('factura') . ": " . $model->codigo . "\n");
         }
-
         // comprobar si es un pedido
         if (in_array($model->modelClassName(), ['PedidoCliente', 'PedidoProveedor'])) {
             // imprimir detalles
-            static::$escpos->text(self::$i18n->trans('pedido') . ": " . $model->codigo . "\\n");
-            static::$escpos->text(self::$i18n->trans('fecha') . ": " . $model->fecha . "\\n");
-            static::$escpos->text(self::$i18n->trans('cliente') . ": " . $model->nombrecliente . "\\n");
+            self::$escpos->text(self::$i18n->trans('pedido') . ": " . $model->idpedido . "\n");
         }
+
+        // propiedades comunes de pedido y factura
+        self::$escpos->text(self::$i18n->trans('fecha') . ": " . $model->fecha . "\n");
+        self::$escpos->text(self::$i18n->trans('cliente') . ": " . $model->nombrecliente . "\n\n");
+
+
 
         // si te preocupa el ancho de la linea:
         
         // imprimir texto teniendo en cuenta el ancho total disponible en caracteres
         $anchoTotal = $printer->linelen;
         $textoIzquierda = "Precio";
-        $textoDerecha = "12,34€";
+        $textoDerecha = "12,34";
 
         // Calcula el espacio de relleno para alinear el texto a la derecha
         // si es negativo entonces no cabe
         $relleno = $anchoTotal - strlen($textoIzquierda) - strlen($textoDerecha);
 
         // Imprime la línea rellenando el espacio entre los caracteres
-        $printer->text($textoIzquierda . str_repeat('.', $relleno) . $textoDerecha . "\n");
+        self::$escpos->text($textoIzquierda . str_repeat('.', $relleno) . $textoDerecha . "\n");
 
         // Llama a la implementación de la clase padre para mantener la lógica original
         parent::setBody($model, $printer);
